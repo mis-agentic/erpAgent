@@ -1,4 +1,4 @@
-"""Verify the seeded deterministic API and optional network MCP / PostgreSQL roles."""
+"""Verify the seeded deterministic API and optional network MCP tools."""
 
 import argparse
 import asyncio
@@ -7,11 +7,8 @@ from time import monotonic, sleep
 from uuid import uuid4
 
 import httpx
-from sqlalchemy import select, text
 
 from erp_agent.config import Settings
-from erp_agent.database.engine import database_engine
-from erp_agent.database.tables import audit, runs
 from erp_agent.mcp.client import connect_mcp
 
 REQUEST = {
@@ -151,49 +148,17 @@ async def verify_mcp(
             print(json.dumps({"interface": "Kyriba MCP", "mode": "mock", "row_counts": counts}))
 
 
-def verify_pg_roles(settings: Settings, report: dict) -> None:
-    reader = database_engine(settings.read_url, read=True)
-    writer = database_engine(settings.database_url)
-    assert reader.dialect.name == writer.dialect.name == "postgresql"
-    sources = ("legal_entities", "ar_invoices", "ap_invoices", "payment_allocations")
-    with reader.connect() as read, writer.connect() as write:
-        for table in sources:
-            assert read.scalar(
-                text("SELECT has_table_privilege(current_user, :table, 'SELECT')"), {"table": table}
-            )
-            for right in ("INSERT", "UPDATE", "DELETE", "TRUNCATE"):
-                for conn in (read, write):
-                    assert not conn.scalar(
-                        text("SELECT has_table_privilege(current_user, :table, :right)"),
-                        {"table": table, "right": right},
-                    )
-            assert not write.scalar(
-                text("SELECT has_table_privilege(current_user, :table, 'SELECT')"), {"table": table}
-            )
-        assert read.scalar(text("SHOW transaction_isolation")) == "repeatable read"
-        assert write.scalar(
-            select(runs.c.run_id).where(
-                runs.c.report_json["run_id"].as_string() == report["run_id"]
-            )
-        )
-        assert write.scalar(select(audit.c.id).where(audit.c.operation == "analyze").limit(1))
-    print("PostgreSQL role permissions, repeatable-read snapshot and persisted audit verified")
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", default="http://127.0.0.1:8000")
     parser.add_argument("--mcp", action="store_true")
     parser.add_argument("--kyriba-mock", action="store_true", help="Verify Kyriba mock MCP tools")
-    parser.add_argument("--postgres-roles", action="store_true")
     options = parser.parse_args()
     settings = Settings()
     key, other = find_key(settings, "demo-a"), find_key(settings, "demo-b")
     report = verify_api(options.api, key, other)
     if options.mcp or options.kyriba_mock:
         asyncio.run(verify_mcp(settings, key, report, options.kyriba_mock))
-    if options.postgres_roles:
-        verify_pg_roles(settings, report)
 
 
 if __name__ == "__main__":

@@ -26,15 +26,8 @@ def database_engine(url: str, *, read: bool = False) -> Engine:
                     cursor.execute("SET SESSION TRANSACTION READ ONLY")
 
         return engine
-    if backend == "postgresql":
-        return create_engine(
-            url,
-            pool_pre_ping=True,
-            pool_timeout=5,
-            isolation_level="REPEATABLE READ" if read else "READ COMMITTED",
-            connect_args={"connect_timeout": 5, "options": "-c statement_timeout=5000"},
-            hide_parameters=True,
-        )
+    if backend != "sqlite":
+        raise ValueError(f"Unsupported database backend: {backend}")
     engine = create_engine(url, isolation_level="SERIALIZABLE", hide_parameters=True)
 
     @event.listens_for(engine, "connect")

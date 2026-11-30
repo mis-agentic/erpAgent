@@ -60,7 +60,7 @@ asyncio.run(main())
 
 Mock 查詢應取得兩筆現金流和一筆已實現餘額。每個 Tool 都使用現有的 `result`／`error` envelope。成功結果含 `source_system=KYRIBA`、`mode=mock` 或 `live`、`entity_id`、`rows` 及可選 `next_offset`。財務金額序列化為十進位字串。上游有提供 `flowAmount.signedAmount` 時會保留，否則為 null。餘額保留原幣，預設查詢 actual 資料，可用 `intraday`、`confirmed_forecasts`、`estimated_forecasts` 擴充。
 
-在 Compose 中可用 `docker compose exec api python scripts/smoke_test.py --kyriba-mock --postgres-roles` 端到端驗證四個 Mock 工具。
+在 Compose 中可用 `docker compose exec api python scripts/smoke_test.py --kyriba-mock` 端到端驗證四個 Mock 工具。
 
 ## Live Mode
 

@@ -26,7 +26,7 @@ docker compose exec api python -m scripts.smoke_financebenchmark
 docker compose run --rm --no-deps init python -m scripts.verify_microsoft_import
 ```
 
-`init` 容器套用 Alembic、配置 MySQL 帳號、以 importer 匯入唯讀掛載的官方 ZIP 並建立情境，成功後退出。API 綁定 `127.0.0.1:8000`，MCP 於容器網路提供 `http://mcp:8001/mcp`。MySQL 埠保留於容器網路。可用 `ERP_API_PORT` 避免既有服務衝突。Swagger 與契約位於 [本機 /docs](http://127.0.0.1:8000/docs) 與 `/openapi.json`。
+`init` 容器套用 Alembic、配置 MySQL 帳號、以 importer 匯入唯讀掛載的官方 ZIP 並建立情境，成功後退出。API 綁定 `127.0.0.1:8000`，MCP 於容器網路提供 `http://mcp:8001/mcp`。MySQL 對主機只開放 `127.0.0.1:3307`，供 DataGrip 等工具與 MySQL 測試連線。可用 `ERP_API_PORT` 避免既有服務衝突。Swagger 與契約位於 [本機 /docs](http://127.0.0.1:8000/docs) 與 `/openapi.json`。
 
 若無法連線到 GitHub，將 [固定 commit 的官方 ZIP](https://github.com/microsoft/FinanceBenchmark/blob/6ced62b961d4c18b2ba53f268b443eb852fb73ca/data/fno_benchmark_data_raw/FO%20Benchmark_Data.zip) 原檔放入 `data/source/FO Benchmark_Data.zip`，並保留 [MIT 授權](https://github.com/microsoft/FinanceBenchmark/blob/6ced62b961d4c18b2ba53f268b443eb852fb73ca/LICENSE) 通知。缺少原檔時匯入回報 `SOURCE_DATA_UNAVAILABLE`。件數與欄位參見 [來源盤點](docs/source-profile-report.md)、[匯入摘要](docs/import-summary.md) 及 [展示假設](docs/demo-assumptions.md)。
 
@@ -95,6 +95,8 @@ uv run pytest -q
 uv run python scripts/export_openapi.py
 docker compose logs api mcp
 ```
+
+`pytest` 預設以 SQLite 執行。Compose 的 `db` 啟動時，`tests/mysql` 會在獨立的 `erp_pytest` 資料庫與測試帳號驗證 MySQL 權限、快照、DECIMAL 與排序規則，結束後刪除；未啟動時自動略過。可用 `MYSQL_TEST_ADMIN_URL` 指定其他 MySQL。`tests/unit/test_contract_schemas.py` 會在 `docs/schemas` 未重新匯出時失敗。
 
 可用 `GET /v1/exposures/{run_id}` 取得授權報表。DB 的 `exposure_runs`、`exposure_items`、`audit_events` 可由獲授權的 DB 操作者查閱。應用日誌可用 `X-Request-ID` 串接。詳見 [操作手冊](docs/operating-runbook.md)、[架構](docs/architecture.md)、[ERD](docs/erd.md) 與 [演示流程](docs/demo-walkthrough.md)。
 

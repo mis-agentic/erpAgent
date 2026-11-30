@@ -8,7 +8,7 @@ version = "1.0.0"
 requires-python = ">=3.11"
 dependencies = [
   "alembic>=1.14,<2", "fastapi>=0.115,<1", "httpx>=0.28,<1",
-  "mcp>=2,<3", "openai-agents>=0.17,<1", "psycopg[binary]>=3.2,<4",
+  "mcp>=2,<3", "openai-agents>=0.17,<1",
   "pydantic>=2.10,<3", "pydantic-settings>=2.7,<3", "pyyaml>=6,<7",
   "openpyxl>=3.1,<4", "defusedxml>=0.7,<1", "pymysql[rsa]>=1.1,<2",
   "sqlalchemy>=2.0.36,<2.1", "uvicorn>=0.34,<1",
@@ -22,6 +22,8 @@ packages = ["src/erp_agent"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["mysql: needs a reachable MySQL 8.4 (Compose db); skipped otherwise"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
